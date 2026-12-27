@@ -11,8 +11,9 @@ import {
 
 /* ============ 1. Config and state ============ */
 const firebaseConfig = {
-  apiKey: "AIzaSyBXtMDS7AIsFlEabBg8R6e-TGnbVAv2JniI",
+  apiKey: "AIzaSyBXtMDSA7sFlEabBg8R6e-TGnbVAv2JniI",
   authDomain: "playflex-a1413.firebaseapp.com",
+  databaseURL: "https://playflex-a1413-default-rtdb.firebaseio.com", // unused: PlayFlex stores data in Firestore
   projectId: "playflex-a1413",
   storageBucket: "playflex-a1413.firebasestorage.app",
   messagingSenderId: "1099290262332",
