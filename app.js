@@ -39,7 +39,7 @@ const GAME_CATALOG = [{
   description: '3D tank battles for 2 to 4 players, plus practice.',
   releaseDate: '2026-12-28', status: 'available', available: true,
   supportedModes: { practice: true, solo: false, joinRoom: true, createRoom: true },
-  art: '<img src="./steel-dominion.png" alt="Steel Dominion" loading="lazy">',
+  art: '<img src="https://playflex.publicvm.com/steel-dominion.png" alt="Steel Dominion" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'art-fallback\',textContent:\'Steel Dominion\'}))">',
   open: () => openSteelMenu()
 }];
 
