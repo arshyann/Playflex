@@ -30,7 +30,7 @@ const PAGE_SIZE = 30;
 const CATEGORIES = ['Arcade', 'Racing', 'Puzzle', 'Strategy', 'Multiplayer', 'Casual', 'Adventure', 'Party Games'];
 
 /* Add real games here. Shape:
-   { id, name, description, genre, art: '<svg>…</svg>', releaseDate: 'YYYY-MM-DD',
+   { id, name, description, genre, art: '<svg>…</svg>' | '<img>', releaseDate: 'YYYY-MM-DD',
      status: 'available' | 'coming_soon', available: true|false, playCount (only real data),
      supportedModes: { practice, solo, joinRoom, createRoom },
      launch: async (mode, {container}) => {}, joinRoom: async (code) => {}, createRoom: async () => code } */
@@ -39,7 +39,8 @@ const GAME_CATALOG = [{
   description: '3D tank battles for 2 to 4 players, plus practice.',
   releaseDate: '2026-12-28', status: 'available', available: true,
   supportedModes: { practice: true, solo: false, joinRoom: true, createRoom: true },
-  art: '<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#1d2a22"/><circle cx="126" cy="24" r="13" fill="#d8a33a"/><path d="M0 66 40 46l30 16 38-22 52 30v20H0Z" fill="#2f3f2c"/><rect x="34" y="62" width="82" height="17" rx="8" fill="#0d100e"/><path d="M42 62 52 50h56l8 12Z" fill="#8d9a57"/><path d="M64 50v-12h30l6 12Z" fill="#a3b06a"/><path d="M98 41h44v6H99Z" fill="#8d9a57"/><g fill="#4d5747"><circle cx="45" cy="71" r="5"/><circle cx="60" cy="71" r="5"/><circle cx="75" cy="71" r="5"/><circle cx="90" cy="71" r="5"/><circle cx="105" cy="71" r="5"/></g></svg>',
+  // Replace the src below with the direct image URL from https://ibb.co/GvgrS2g3 (e.g. https://i.ibb.co/...).
+  art: '<img src="https://ibb.co/GvgrS2g3" alt="Steel Dominion" loading="lazy">',
   open: () => openSteelMenu()
 }];
 
