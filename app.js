@@ -39,7 +39,7 @@ const GAME_CATALOG = [{
   description: '3D tank battles for 2 to 4 players, plus practice.',
   releaseDate: '2026-12-28', status: 'available', available: true,
   supportedModes: { practice: true, solo: false, joinRoom: true, createRoom: true },
-  art: '<img src="https://i.ibb.co/Z6ybD8y1/1798444448783.png" alt="Steel Dominion" loading="lazy">',
+  art: '<img src="./steel-dominion.png" alt="Steel Dominion" loading="lazy">',
   open: () => openSteelMenu()
 }];
 
