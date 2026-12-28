@@ -39,7 +39,7 @@ const GAME_CATALOG = [{
   description: '3D tank battles for 2 to 4 players, plus practice.',
   releaseDate: '2026-12-28', status: 'available', available: true,
   supportedModes: { practice: true, solo: false, joinRoom: true, createRoom: true },
-  art: '<img src="https://playflex.publicvm.com/steel-dominion.png" alt="Steel Dominion" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'art-fallback\',textContent:\'Steel Dominion\'}))">',
+  art: '<img src="https://playflex.publicvm.com/steel-dominion.png?v=3" alt="Steel Dominion" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'art-fallback\',textContent:\'Steel Dominion\'}))">',
   open: () => openSteelMenu()
 }];
 
@@ -122,14 +122,34 @@ function applyPrefs() {
   document.body.classList.toggle('collapsed', prefs.collapsed);
 }
 function injectArtStyles() {
-  if ($('#pf-art-style')) return;
-  const style = document.createElement('style');
-  style.id = 'pf-art-style';
+  const style = $('#pf-art-style') || Object.assign(document.createElement('style'), { id: 'pf-art-style' });
   style.textContent = `
-    .card.game .art { padding: 0 !important; overflow: hidden !important; aspect-ratio: 16 / 9; background: transparent !important; border-radius: inherit; }
-    .card.game .art > img, .card.game .art > .art-fallback { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: inherit; }
+    .card.game { overflow: hidden; }
+    .card.game .art {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      aspect-ratio: 16 / 9;
+      overflow: hidden !important;
+      border-radius: 12px;
+      background: #1b2234 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .card.game .art > img,
+    .card.game .art > .art-fallback {
+      display: block !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      object-fit: contain !important;
+      object-position: center !important;
+      border-radius: inherit;
+    }
   `;
-  document.head.append(style);
+  if (!style.isConnected) document.head.append(style);
 }
 
 /* ============ 4. Icons, logo, avatars (inline SVG) ============ */
@@ -178,7 +198,7 @@ const AVATARS = [
   ['jelly_cube_17', 'Jelly Cube', '#4a044e', `<path d="M16 30 34 14h48v54L66 86H16Z" fill="#f0abfc" opacity=".55"/><rect x="14" y="30" width="54" height="58" rx="14" fill="#e879f9"/><path d="M22 44q0-8 10-8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="31" cy="57" r="5" fill="#101626"/><circle cx="51" cy="57" r="5" fill="#101626"/><path d="M33 70q8 8 16 0" stroke="#101626" stroke-width="3" fill="none"/>`],
   ['cosmic_monkey_18', 'Cosmic Monkey', '#1f2a44', `<circle cx="17" cy="51" r="15" fill="#92400e"/><circle cx="83" cy="51" r="15" fill="#92400e"/><circle cx="17" cy="51" r="7" fill="#fcd9b6"/><circle cx="83" cy="51" r="7" fill="#fcd9b6"/><circle cx="50" cy="50" r="33" fill="#92400e"/><path d="M50 36c14-14 32 6 20 22 14 34-54 34-40 0-12-16 6-36 20-22Z" fill="#fcd9b6"/>${eyes(49, 10)}${smile(68)}<ellipse cx="50" cy="20" rx="40" ry="8" fill="none" stroke="#22D3EE" stroke-width="3" transform="rotate(-10 50 20)"/>`],
   ['star_creature_19', 'Star Creature', '#1e3a5f', `<path d="m50 4 13 29 33 4-25 22 7 33-28-17-28 17 7-33L4 37l33-4Z" fill="#B6F36A" stroke="#B6F36A" stroke-width="6" stroke-linejoin="round"/>${eyes(47, 9)}${smile(56)}<circle cx="33" cy="56" r="4" fill="#fb7185"/><circle cx="67" cy="56" r="4" fill="#fb7185"/>`],
-  ['shadow_hero_20', 'Shadow', '#4c1d95', `<path d="M50 6c28 4 36 34 32 56l10 34-20-10-10 12-12-12-12 12-10-12-20 10 10-34C14 40 22 10 50 6Z" fill="#0b1020"/><path d="M28 46q10-6 18 4-10 8-18-4Zm44 0q-10-6-18 4 10 8 18-4Z" fill="#22D3EE"/>`]
+  ['shadow_hero_20', 'Shadow', '#4c1d95', `<path d="M50 6c28 4 36 34 32 56l10 34-20-10-10 12-12-12-12 12-10-12-20 10 10-34C14 40 22 10 50 6Z" fill="#0b1020"/><path d="M28 46q10-6 18 4-10 8-18-4Zm44 0q10-6 18 4-10 8-18-4Z" fill="#22D3EE"/>`]
 ];
 const AVATAR_MAP = new Map(AVATARS.map((a) => [a[0], a]));
 function avatar(id, cls = '') {
@@ -1087,4 +1107,134 @@ async function changeSetting(el) {
 /* DRAFT legal text: have it reviewed before public launch. */
 const LEGAL = {
   terms: ['Terms and Conditions', [
-    ['Accounts', `You
+    ['Accounts', `You sign in with Google and must be at least ${MIN_AGE}, or older if your country requires it. Where the law requires a parent or guardian’s consent, do not use PlayFlex without it.`],
+    ['Usernames and profiles', 'Gamertags are unique and cannot currently be changed. Your gamertag, avatar, bio and join date are visible to signed-in players. Offensive or impersonating names may be removed.'],
+    ['Friends and chat', 'Direct messages are only possible between accepted friends. You can remove or block anyone.'],
+    ['Your content', 'You are responsible for what you write. You allow PlayFlex to store and show it so the service can work.'],
+    ['Acceptable behaviour', 'No harassment, hate, threats, sexual content involving minors, scams, spam, cheating or attempts to break or misuse the service.'],
+    ['Reporting and blocking', 'Use Report or Block in a player’s options. We may review reports and remove content or accounts.'],
+    ['Account deletion', 'You can delete your account in Settings.'],
+    ['Limitations', 'PlayFlex is an early service provided as is. Statistics are unverified, and the service may change or be unavailable.']
+  ]],
+  privacy: ['Privacy Policy', [
+    ['What we collect', 'From Google sign-in, Firebase Authentication holds your account identifier, email, name and profile photo link. PlayFlex’s database does not copy the email or photo. You give us a gamertag, date of birth, optional gender, avatar and bio. We store your friendships, requests, blocks, messages, notifications, statistics and reports.'],
+    ['Why', 'To run your account and social features, to check the minimum age (date of birth only), and to handle safety reports. Gender is optional and not used for features. Analytics is not enabled.'],
+    ['Who can see it', 'Signed-in players can see your public profile. Only you can read your date of birth and gender through the app. Messages are visible to the two participants. The operators of PlayFlex can access stored data, including messages and reports. Messages are not end-to-end encrypted.'],
+    ['Multiplayer games', 'Battles connect players’ devices directly (peer to peer) using the PeerJS service to set up the connection. Other players in your battle, including random ones, may be able to see your IP address. Your gamertag and room messages are sent to them. Room messages are not saved by PlayFlex.'],
+    ['Where it is stored', 'On Google Firebase (Authentication and Cloud Firestore). Your browser stores display and sound preferences and Firebase’s sign-in session.'],
+    ['Account deletion', 'Deleting your account removes your profile, gamertag, friendships, requests, notifications, block list, the messages you sent and your sign-in record.'],
+    ['What remains', 'Messages other people sent, an empty conversation record containing both account identifiers and timestamps, your identifier on other players’ block lists, and safety reports (including any quoted message). To ask for these to be removed, or if deletion fails, contact the operator: [ADD CONTACT EMAIL].'],
+    ['Your choices', 'You can edit your public profile, stop new friend requests, block players and delete your account.']
+  ]]
+};
+function renderLegal(page) {
+  const [title, parts] = LEGAL[page];
+  $('#app').innerHTML = `<main class="legal page panel">${logo()}<a class="btn ghost" href="${state.user ? '#/settings' : '#/'}">Back</a><h1>${title}</h1>
+    <p class="notice">Draft for review. This text has not been legally approved.</p>${parts.map(([h, t]) => `<h2>${h}</h2><p>${esc(t)}</p>`).join('')}</main>`;
+  window.scrollTo(0, 0);
+}
+
+/* ============ 18. Actions (one delegated listener) ============ */
+const reload = () => router();
+const after = (msg) => { toast(msg); reload(); };
+const ACTIONS = {
+  login: (_, el) => login(el),
+  'sign-out': async () => { await signOut(auth); toast('Signed out.'); },
+  reload: () => location.reload(),
+  'close-modal': closeModal,
+  collapse: () => { prefs.collapsed = !prefs.collapsed; savePrefs(); },
+  more: () => modal(`<h2>More</h2><nav class="stack">${['discover', 'profile', 'notifications', 'settings'].map((p) => navLink(p, route())).join('')}</nav>`),
+  'toggle-music': (_, el) => { prefs.music = !prefs.music; savePrefs(); syncMusic(); el.innerHTML = icon(prefs.music ? 'sound' : 'mute'); el.setAttribute('aria-pressed', prefs.music); },
+  'ob-back': () => { state.step -= 1; renderOnboarding(); },
+  'ob-skip': (_, el) => busy(el, async () => { await saveDraft({ gender: '', genderText: '', onboardingStep: 4 }); state.step = 4; renderOnboarding(); }),
+  'pick-avatar': (id, el) => {
+    el.parentElement.querySelectorAll('.avatar-pick').forEach((b) => { b.classList.toggle('selected', b === el); b.setAttribute('aria-pressed', b === el); });
+    const preview = $('#ob .preview');
+    if (preview && !el.closest('dialog')) { state.draft.avatarId = id; preview.innerHTML = `${avatar(id, 'xl pop')}<b>${AVATAR_MAP.get(id)[1]}</b>`; }
+  },
+  category: (_, el) => { state.filter = el.dataset.value; go('#/games'); },
+  filter: (_, el) => { state.filter = el.dataset.value; reload(); },
+  'open-game': (id) => openGameDetails(id),
+  tab: (_, el) => { state.friendsTab = el.dataset.value; if (param()) history.replaceState(null, '', '#/friends'); reload(); },
+  add: (id, el) => busy(el, () => sendRequest(id)),
+  accept: (id, el) => busy(el, async () => { await acceptRequest(id); reload(); }),
+  decline: (id, el) => busy(el, async () => { await severTie(id); after('Request declined.'); }),
+  cancel: (id, el) => busy(el, async () => { await severTie(id); after('Request cancelled.'); }),
+  'remove-friend': (id) => confirmBox('Remove this friend?', 'You won’t be able to message each other until you’re friends again.', 'Remove friend', async () => { await severTie(id); after('Friend removed.'); }),
+  block: (id) => confirmBox('Block this player?', 'This ends any friendship and stops requests and messages between you.', 'Block player', async () => { await severTie(id, true); after('Player blocked.'); }),
+  unblock: (id, el) => busy(el, async () => { requireOnline(); await deleteDoc(ref('users', state.user.uid, 'blocked', id)); after('Player unblocked.'); }),
+  view: (id, el) => busy(el, () => profileDialog(id)),
+  options: (id) => modal(`<h2>Player options</h2><div class="stack">${btn('view', id, 'View profile')}${btn('remove-friend', id, 'Remove friend')}${btn('report-user', id, 'Report player')}${btn('block', id, 'Block player', 'danger')}</div>`),
+  'report-user': (id) => reportDialog('user', id),
+  problem: () => reportDialog('problem', ''),
+  message: (id, el) => busy(el, () => openConversation(id)),
+  'edit-profile': editProfile,
+  read: (id, el) => busy(el, () => updateDoc(ref('notifications', id), { read: true })),
+  'remove-note': (id, el) => busy(el, () => deleteDoc(ref('notifications', id))),
+  'open-note': async (id, el) => busy(el, async () => {
+    const n = state.notes.find((x) => x.id === id);
+    if (!n.read) await updateDoc(ref('notifications', id), { read: true });
+    if (n.type === 'game_invite') return joinRoom(n.room);
+    if (n.type === 'message') return go(`#/chats/${n.relatedRequestId}`);
+    state.friendsTab = n.type === 'friend_request' ? 'incoming' : 'friends';
+    go('#/friends');
+  }),
+  'read-all': (_, el) => busy(el, async () => {
+    const batch = writeBatch(db);
+    state.notes.filter((n) => !n.read).forEach((n) => batch.update(ref('notifications', n.id), { read: true }));
+    await batch.commit(); toast('All marked as read.');
+  }),
+  'clear-notes': () => confirmBox('Clear notifications?', 'This removes them permanently. Friend requests themselves stay.', 'Clear all', () => deleteAll(state.notes.map((n) => ref('notifications', n.id)))),
+  'delete-account': () => {
+    const d = modal(`<h2>Delete your account</h2><p>This permanently removes your profile, gamertag, friendships, notifications and the messages you sent. Messages others sent, safety reports and an empty conversation record remain (see the Privacy Policy).</p>
+      <p class="muted small">You’ll confirm with Google. Type DELETE to continue.</p><input id="confirm" aria-label="Type DELETE" autocomplete="off"><button class="btn danger" id="really" disabled>Delete permanently</button>`);
+    $('#confirm', d).oninput = (e) => { $('#really', d).disabled = e.target.value !== 'DELETE'; };
+    $('#really', d).onclick = async (e) => {
+      const b = e.currentTarget;
+      b.disabled = true; b.classList.add('loading');
+      try { await deleteAccount(); closeModal(); toast('Your account was deleted.'); }
+      catch (err) {
+        fail(err, 'Deletion did not finish, so some data may remain. ' + friendlyError(err));
+        b.disabled = false; b.classList.remove('loading');
+        if (!state.appSubs.length && state.profile) listenNotifications();
+      }
+    };
+  }
+};
+
+/* ============ 19. Boot ============ */
+function boot() {
+  applyPrefs();
+  injectArtStyles();
+  initSteel({
+    modal, closeModal, toast, esc,
+    gamertag: () => state.pub.gamertag,
+    recordResult: (outcome) => recordMatchResult('steel_dominion', outcome),
+    friends: async () => {
+      const snap = await getDocs(query(collection(db, 'friendships'), where('memberUids', 'array-contains', state.user.uid), limit(100)));
+      return Promise.all(snap.docs.map(async (d) => { const uid = otherOf(d.id); const p = await person(uid); return { uid, name: p.gamertag, avatar: avatar(p.avatarId, 'sm') }; }));
+    },
+    invite: (to, room) => setDoc(...note(to, 'game_invite', 'Game invite', 'inv', { room })),
+    setMusic: (on) => { audio.paused = !on; syncMusic(); },
+    refresh: () => { if (state.user && ['home', 'profile', 'discover'].includes(route())) router(); }
+  });
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-action]');
+    if (!el || el.disabled) return;
+    if (el.closest('dialog') && el.matches('a')) closeModal();
+    sfx('click');
+    Promise.resolve(ACTIONS[el.dataset.action]?.(el.dataset.id, el)).catch(fail);
+  });
+  document.addEventListener('click', (e) => { if (e.target.closest('dialog a.nav-link')) closeModal(); });
+  // browsers only allow audio after a user gesture
+  addEventListener('pointerdown', () => { audioContext(); syncMusic(); }, { once: true });
+  addEventListener('keydown', () => { audioContext(); if (!audio.timer) syncMusic(); }, { once: true });
+  document.addEventListener('visibilitychange', syncMusic);
+  addEventListener('hashchange', () => { if (auth.currentUser === state.user) router(); });
+  addEventListener('offline', () => { $('#offline').hidden = false; });
+  addEventListener('online', () => { $('#offline').hidden = true; });
+  $('#offline').hidden = navigator.onLine;
+  getRedirectResult(auth).then((r) => { if (r) toast('Signed in.'); }).catch((e) => fail(e));
+  onAuthStateChanged(auth, (user) => { window.__pfReady = true; onUser(user); });
+}
+boot();
