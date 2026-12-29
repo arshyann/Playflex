@@ -34,16 +34,9 @@ const GAME_ART = {
   steel_dominion: '<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#1d2a22"/><circle cx="126" cy="24" r="13" fill="#d8a33a"/><path d="M0 66 40 46l30 16 38-22 52 30v20H0Z" fill="#2f3f2c"/><rect x="34" y="62" width="82" height="17" rx="8" fill="#0d100e"/><path d="M42 62 52 50h56l8 12Z" fill="#8d9a57"/><path d="M64 50v-12h30l6 12Z" fill="#a3b06a"/><path d="M98 41h44v6H99Z" fill="#8d9a57"/><g fill="#4d5747"><circle cx="45" cy="71" r="5"/><circle cx="60" cy="71" r="5"/><circle cx="75" cy="71" r="5"/><circle cx="90" cy="71" r="5"/><circle cx="105" cy="71" r="5"/></g></svg>',
   iron_clash: '<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#161a22"/><circle cx="34" cy="26" r="14" fill="#ff8a1f"/><path d="M0 62h24v-14h16v14h62V40h20v22h38v28H0Z" fill="#232a36"/><path d="M28 70 40 58l22-2 14-12h30l16 13 16 4 4 14H28Z" fill="#c8500a"/><path d="M78 56l10-9h15l11 9Z" fill="#161a22"/><path d="M92 44v-8h16v8h30v4h-46Z" fill="#8d96a5"/><g fill="#07090c"><circle cx="50" cy="73" r="10"/><circle cx="119" cy="73" r="10"/></g><g fill="#8d96a5"><circle cx="50" cy="73" r="4"/><circle cx="119" cy="73" r="4"/></g></svg>'
 };
-const gameArt = (src, label, fallbackSvg, pos = '50% 60%') =>
-  `<img src="${src}" alt="${label}" loading="lazy" style="display:block;width:100%;height:100%;object-fit:cover;object-position:${pos}" onerror="this.outerHTML=${JSON.stringify(fallbackSvg)}">`;
-
-function injectGameArtStyles() {
-  if (document.getElementById('pf-game-art-css')) return;
-  const style = document.createElement('style');
-  style.id = 'pf-game-art-css';
-  style.textContent = `.card.game .art{aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#0d121d}.card.game .art>img,.card.game .art>svg{display:block;width:100%;height:100%;object-fit:cover}`;
-  document.head.append(style);
-}
+// Game logos keep their own shape inside the 16:9 frame; the built-in drawing shows if a picture is missing.
+const attr = (text) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const gameArt = (src, label, fallbackSvg) => `<img src="${src}" alt="${label}" loading="lazy" style="display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain" onerror="this.outerHTML=${attr(JSON.stringify(fallbackSvg))}">`;
 
 /* Add real games here. Shape:
    { id, name, description, genre, art: '<img ...>' | '<svg>…</svg>', releaseDate: 'YYYY-MM-DD',
@@ -55,14 +48,14 @@ const GAME_CATALOG = [{
   description: '3D tank battles for 2 to 4 players, plus practice.',
   releaseDate: '2026-12-28', status: 'available', available: true,
   supportedModes: { practice: true, solo: false, joinRoom: true, createRoom: true },
-  art: gameArt('./steel-dominion.png', 'Steel Dominion', GAME_ART.steel_dominion, '50% 72%'),
+  art: gameArt('./steel-dominion.png', 'Steel Dominion', GAME_ART.steel_dominion),
   open: () => openSteelMenu()
 }, {
   id: 'iron_clash', name: 'Iron Clash', genre: 'Multiplayer',
   description: '3D car combat: one life, 2 to 4 players, plus practice.',
   releaseDate: '2026-12-28', status: 'available', available: true,
   supportedModes: { practice: true, solo: false, joinRoom: true, createRoom: true },
-  art: gameArt('./iron-clash.png', 'Iron Clash', GAME_ART.iron_clash, '50% 58%'),
+  art: gameArt('./iron-clash.png', 'Iron Clash', GAME_ART.iron_clash),
   open: () => openIronMenu()
 }];
 
@@ -1209,7 +1202,6 @@ const ACTIONS = {
 
 /* ============ 19. Boot ============ */
 function boot() {
-  injectGameArtStyles();
   applyPrefs();
   const gameContext = {
     modal, closeModal, toast, esc,
