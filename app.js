@@ -8,7 +8,8 @@ import {
   getFirestore, doc, collection, getDoc, getDocFromServer, getDocs, setDoc, updateDoc, deleteDoc, addDoc,
   query, where, orderBy, limit, startAfter, onSnapshot, runTransaction, writeBatch, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import { initSteel, openSteelMenu, joinRoom, steelBusy, close as closeSteel } from './steel.js';
+import { initSteel, openSteelMenu, joinRoom as joinSteelRoom, steelBusy, close as closeSteel } from './steel.js';
+import { initIron, openIronMenu, joinIronRoom, ironBusy, close as closeIron } from './iron.js';
 
 /* ============ 1. Config and state ============ */
 const firebaseConfig = {
@@ -30,7 +31,7 @@ const PAGE_SIZE = 30;
 const CATEGORIES = ['Arcade', 'Racing', 'Puzzle', 'Strategy', 'Multiplayer', 'Casual', 'Adventure', 'Party Games'];
 
 /* Add real games here. Shape:
-   { id, name, description, genre, art: '<svg>…</svg>' | '<img>', releaseDate: 'YYYY-MM-DD',
+   { id, name, description, genre, art: '<svg>…</svg>', releaseDate: 'YYYY-MM-DD',
      status: 'available' | 'coming_soon', available: true|false, playCount (only real data),
      supportedModes: { practice, solo, joinRoom, createRoom },
      launch: async (mode, {container}) => {}, joinRoom: async (code) => {}, createRoom: async () => code } */
@@ -39,9 +40,25 @@ const GAME_CATALOG = [{
   description: '3D tank battles for 2 to 4 players, plus practice.',
   releaseDate: '2026-12-28', status: 'available', available: true,
   supportedModes: { practice: true, solo: false, joinRoom: true, createRoom: true },
-  art: '<img src="https://playflex.publicvm.com/steel-dominion.png?v=3" alt="Steel Dominion" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'art-fallback\',textContent:\'Steel Dominion\'}))">',
+  art: '<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#1d2a22"/><circle cx="126" cy="24" r="13" fill="#d8a33a"/><path d="M0 66 40 46l30 16 38-22 52 30v20H0Z" fill="#2f3f2c"/><rect x="34" y="62" width="82" height="17" rx="8" fill="#0d100e"/><path d="M42 62 52 50h56l8 12Z" fill="#8d9a57"/><path d="M64 50v-12h30l6 12Z" fill="#a3b06a"/><path d="M98 41h44v6H99Z" fill="#8d9a57"/><g fill="#4d5747"><circle cx="45" cy="71" r="5"/><circle cx="60" cy="71" r="5"/><circle cx="75" cy="71" r="5"/><circle cx="90" cy="71" r="5"/><circle cx="105" cy="71" r="5"/></g></svg>',
   open: () => openSteelMenu()
+}, {
+  id: 'iron_clash', name: 'Iron Clash', genre: 'Multiplayer',
+  description: '3D car combat: one life, 2 to 4 players, plus practice.',
+  releaseDate: '2026-12-28', status: 'available', available: true,
+  supportedModes: { practice: true, solo: false, joinRoom: true, createRoom: true },
+  art: '<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#161a22"/><circle cx="34" cy="26" r="14" fill="#ff8a1f"/><path d="M0 62h24v-14h16v14h62V40h20v22h38v28H0Z" fill="#232a36"/><path d="M28 70 40 58l22-2 14-12h30l16 13 16 4 4 14H28Z" fill="#c8500a"/><path d="M78 56l10-9h15l11 9Z" fill="#161a22"/><path d="M92 44v-8h16v8h30v4h-46Z" fill="#8d96a5"/><g fill="#07090c"><circle cx="50" cy="73" r="10"/><circle cx="119" cy="73" r="10"/></g><g fill="#8d96a5"><circle cx="50" cy="73" r="4"/><circle cx="119" cy="73" r="4"/></g></svg>',
+  open: () => openIronMenu()
 }];
+
+// both games use 6-digit room codes; Iron Clash codes start with 0, Steel Dominion codes never do
+const isIron = (code) => String(code).startsWith('0');
+const roomGame = (code) => (isIron(code) ? 'Iron Clash' : 'Steel Dominion');
+function joinRoom(code) {
+  if (isIron(code)) { closeSteel(); return joinIronRoom(code); }
+  closeIron();
+  return joinSteelRoom(code);
+}
 
 const state = {
   user: null,          // Firebase Auth user
@@ -121,36 +138,6 @@ function applyPrefs() {
   root.classList.toggle('reduce-motion', prefs.reducedMotion);
   document.body.classList.toggle('collapsed', prefs.collapsed);
 }
-function injectArtStyles() {
-  const style = $('#pf-art-style') || Object.assign(document.createElement('style'), { id: 'pf-art-style' });
-  style.textContent = `
-    .card.game { overflow: hidden; }
-    .card.game .art {
-      margin: 0 !important;
-      padding: 0 !important;
-      width: 100% !important;
-      aspect-ratio: 16 / 9;
-      overflow: hidden !important;
-      border-radius: 12px;
-      background: #1b2234 !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-    }
-    .card.game .art > img,
-    .card.game .art > .art-fallback {
-      display: block !important;
-      width: 100% !important;
-      height: 100% !important;
-      max-width: 100% !important;
-      max-height: 100% !important;
-      object-fit: contain !important;
-      object-position: center !important;
-      border-radius: inherit;
-    }
-  `;
-  if (!style.isConnected) document.head.append(style);
-}
 
 /* ============ 4. Icons, logo, avatars (inline SVG) ============ */
 const ICONS = {
@@ -173,7 +160,10 @@ const ICONS = {
   alert: 'M12 3 22 20H2Zm0 6v5m0 3h.01'
 };
 const icon = (name) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
-const logo = (compact) => `<span class="logo${compact ? ' compact' : ''}"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#8B5CF6" d="M24 2 43 13v22L24 46 5 35V13Z"/><path fill="#080B14" d="M17 13v22h6v-6h5c12 0 12-16 0-16Zm6 5 9 3-9 3Z"/><circle cx="36" cy="37" r="3" fill="#B6F36A"/></svg>${compact ? '<span class="sr">PlayFlex</span>' : '<b>PLAY<i>FLEX</i></b>'}</span>`;
+const LOGO_URL = 'https://i.ibb.co/VWXk4SXp/1798444448783.png';
+const logo = (compact) => !compact
+  ? `<span class="logo"><img src="${LOGO_URL}" alt="PlayFlex" style="display:block;max-width:100%;height:96px;object-fit:contain" onerror="this.replaceWith('PLAYFLEX')"></span>`
+  : `<span class="logo${compact ? ' compact' : ''}"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#8B5CF6" d="M24 2 43 13v22L24 46 5 35V13Z"/><path fill="#080B14" d="M17 13v22h6v-6h5c12 0 12-16 0-16Zm6 5 9 3-9 3Z"/><circle cx="36" cy="37" r="3" fill="#B6F36A"/></svg>${compact ? '<span class="sr">PlayFlex</span>' : '<b>PLAY<i>FLEX</i></b>'}</span>`;
 
 const eyes = (y, dx = 11, fill = '#101626', r = 4) => `<circle cx="${50 - dx}" cy="${y}" r="${r}" fill="${fill}"/><circle cx="${50 + dx}" cy="${y}" r="${r}" fill="${fill}"/><circle cx="${51.5 - dx}" cy="${y - 1.5}" r="1.3" fill="#fff"/><circle cx="${51.5 + dx}" cy="${y - 1.5}" r="1.3" fill="#fff"/>`;
 const smile = (y, c = '#101626') => `<path d="M42 ${y}q8 7 16 0" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
@@ -198,7 +188,7 @@ const AVATARS = [
   ['jelly_cube_17', 'Jelly Cube', '#4a044e', `<path d="M16 30 34 14h48v54L66 86H16Z" fill="#f0abfc" opacity=".55"/><rect x="14" y="30" width="54" height="58" rx="14" fill="#e879f9"/><path d="M22 44q0-8 10-8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="31" cy="57" r="5" fill="#101626"/><circle cx="51" cy="57" r="5" fill="#101626"/><path d="M33 70q8 8 16 0" stroke="#101626" stroke-width="3" fill="none"/>`],
   ['cosmic_monkey_18', 'Cosmic Monkey', '#1f2a44', `<circle cx="17" cy="51" r="15" fill="#92400e"/><circle cx="83" cy="51" r="15" fill="#92400e"/><circle cx="17" cy="51" r="7" fill="#fcd9b6"/><circle cx="83" cy="51" r="7" fill="#fcd9b6"/><circle cx="50" cy="50" r="33" fill="#92400e"/><path d="M50 36c14-14 32 6 20 22 14 34-54 34-40 0-12-16 6-36 20-22Z" fill="#fcd9b6"/>${eyes(49, 10)}${smile(68)}<ellipse cx="50" cy="20" rx="40" ry="8" fill="none" stroke="#22D3EE" stroke-width="3" transform="rotate(-10 50 20)"/>`],
   ['star_creature_19', 'Star Creature', '#1e3a5f', `<path d="m50 4 13 29 33 4-25 22 7 33-28-17-28 17 7-33L4 37l33-4Z" fill="#B6F36A" stroke="#B6F36A" stroke-width="6" stroke-linejoin="round"/>${eyes(47, 9)}${smile(56)}<circle cx="33" cy="56" r="4" fill="#fb7185"/><circle cx="67" cy="56" r="4" fill="#fb7185"/>`],
-  ['shadow_hero_20', 'Shadow', '#4c1d95', `<path d="M50 6c28 4 36 34 32 56l10 34-20-10-10 12-12-12-12 12-10-12-20 10 10-34C14 40 22 10 50 6Z" fill="#0b1020"/><path d="M28 46q10-6 18 4-10 8-18-4Zm44 0q10-6 18 4-10 8-18-4Z" fill="#22D3EE"/>`]
+  ['shadow_hero_20', 'Shadow', '#4c1d95', `<path d="M50 6c28 4 36 34 32 56l10 34-20-10-10 12-12-12-12 12-10-12-20 10 10-34C14 40 22 10 50 6Z" fill="#0b1020"/><path d="M28 46q10-6 18 4-10 8-18-4Zm44 0q-10-6-18 4 10 8 18-4Z" fill="#22D3EE"/>`]
 ];
 const AVATAR_MAP = new Map(AVATARS.map((a) => [a[0], a]));
 function avatar(id, cls = '') {
@@ -488,7 +478,7 @@ function stopListeners() {
   state.appSubs = []; state.pageSubs = [];
 }
 function resetState() {
-  closeSteel(); stopListeners(); closeModal(); seenInvites.clear();
+  closeSteel(); closeIron(); stopListeners(); closeModal(); seenInvites.clear();
   Object.assign(state, { profile: null, pub: null, notes: [], step: 1, draft: {}, friendsTab: 'friends', filter: 'All', search: '' });
   state.people.clear();
   $('#app').innerHTML = '';
@@ -508,10 +498,10 @@ function listenNotifications() {
 const seenInvites = new Set();
 function showInvite(n) {
   const key = `${n.id}_${millis(n.createdAt)}`;
-  if (n.type !== 'game_invite' || n.read || seenInvites.has(key) || Date.now() - millis(n.createdAt) > 5 * 60000 || steelBusy()) return;
+  if (n.type !== 'game_invite' || n.read || seenInvites.has(key) || Date.now() - millis(n.createdAt) > 5 * 60000 || steelBusy() || ironBusy()) return;
   seenInvites.add(key);
   person(n.relatedUid).then((p) => {
-    const d = modal(`<h2>Battle invite</h2><p>${esc(p.gamertag)} invited you to a Steel Dominion room.</p><button class="btn primary" id="accept-invite">Join room</button>`);
+    const d = modal(`<h2>Game invite</h2><p>${esc(p.gamertag)} invited you to ${roomGame(n.room) === 'Iron Clash' ? 'an' : 'a'} ${roomGame(n.room)} room.</p><button class="btn primary" id="accept-invite">Join room</button>`);
     $('#accept-invite', d).onclick = () => { updateDoc(ref('notifications', n.id), { read: true }).catch(console.error); closeModal(); joinRoom(n.room); };
   }).catch(console.error);
 }
@@ -1069,7 +1059,7 @@ async function renderNotificationList() {
   const id = state.renderId;
   const rows = await Promise.all(visibleNotes().map(async (n) => {
     const p = await person(n.relatedUid).catch(() => ({ gamertag: 'A player' }));
-    const text = { friend_request: 'wants to be your friend.', friend_accept: 'accepted your friend request.', message: 'sent you a message.', game_invite: 'invited you to a Steel Dominion room.' }[n.type];
+    const text = { friend_request: 'wants to be your friend.', friend_accept: 'accepted your friend request.', message: 'sent you a message.', game_invite: `invited you to play ${roomGame(n.room)}.` }[n.type];
     return `<article class="card person${n.read ? '' : ' unread'}">${avatar(p.avatarId, 'sm')}<div class="grow"><b>${esc(n.title)}</b><span class="small">${esc(p.gamertag)} ${text}</span><span class="muted small">${fmtDate(n.createdAt)} ${fmtTime(n.createdAt)}</span></div>
       <div class="row wrap">${btn('open-note', n.id, 'Open', 'primary')}${n.read ? '' : btn('read', n.id, 'Mark read')}${btn('remove-note', n.id, 'Remove')}</div></article>`;
   }));
@@ -1205,11 +1195,9 @@ const ACTIONS = {
 /* ============ 19. Boot ============ */
 function boot() {
   applyPrefs();
-  injectArtStyles();
-  initSteel({
+  const gameContext = {
     modal, closeModal, toast, esc,
     gamertag: () => state.pub.gamertag,
-    recordResult: (outcome) => recordMatchResult('steel_dominion', outcome),
     friends: async () => {
       const snap = await getDocs(query(collection(db, 'friendships'), where('memberUids', 'array-contains', state.user.uid), limit(100)));
       return Promise.all(snap.docs.map(async (d) => { const uid = otherOf(d.id); const p = await person(uid); return { uid, name: p.gamertag, avatar: avatar(p.avatarId, 'sm') }; }));
@@ -1217,7 +1205,9 @@ function boot() {
     invite: (to, room) => setDoc(...note(to, 'game_invite', 'Game invite', 'inv', { room })),
     setMusic: (on) => { audio.paused = !on; syncMusic(); },
     refresh: () => { if (state.user && ['home', 'profile', 'discover'].includes(route())) router(); }
-  });
+  };
+  initSteel({ ...gameContext, recordResult: (outcome) => recordMatchResult('steel_dominion', outcome) });
+  initIron({ ...gameContext, recordResult: (outcome) => recordMatchResult('iron_clash', outcome) });
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action]');
     if (!el || el.disabled) return;
