@@ -168,6 +168,8 @@ const ICONS = {
   alert: 'M12 3 22 20H2Zm0 6v5m0 3h.01'
 };
 const icon = (name) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+// same mark as index.html, so the loading screen never changes picture half way
+const SPLASH_LOGO = '<span class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#8B5CF6" d="M24 2 43 13v22L24 46 5 35V13Z"/><path fill="#080B14" d="M17 13v22h6v-6h5c12 0 12-16 0-16Zm6 5 9 3-9 3Z"/><circle cx="36" cy="37" r="3" fill="#B6F36A"/></svg><b>PLAY<i>FLEX</i></b></span>';
 const LOGO_URL = 'https://i.ibb.co/VWXk4SXp/1798444448783.png';
 const logo = (compact) => !compact
   ? `<span class="logo"><img src="${LOGO_URL}" alt="PlayFlex" style="display:block;max-width:100%;height:96px;object-fit:contain" onerror="this.replaceWith('PLAYFLEX')"></span>`
@@ -525,7 +527,7 @@ async function onUser(user) {
   resetState();
   state.user = user;
   if (!user) return router();
-  $('#app').innerHTML = `<div class="splash">${logo()}<div class="spinner"></div></div>`;
+  $('#app').innerHTML = `<div class="splash">${SPLASH_LOGO}<div class="spinner"></div></div>`;
   try {
     await loadAccount();
     if (auth.currentUser?.uid !== user.uid) return;
